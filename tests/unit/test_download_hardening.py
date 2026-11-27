@@ -7,6 +7,7 @@ import json
 
 import pandas as pd
 import pytest
+
 from taxi_mlops.ingest.download import (
     DownloadError,
     check_final_url,

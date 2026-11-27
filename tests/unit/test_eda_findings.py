@@ -6,10 +6,10 @@ No data rows, no plots and no absolute paths in the findings.
 import re
 
 import pandas as pd
-from taxi_mlops.eda import compute_findings, render_findings
 from test_notebook_thin import find_home_paths
 
 from taxi_mlops import config
+from taxi_mlops.eda import compute_findings, render_findings
 
 CUTOFF = "2024-01-25 00:00"
 EMBARGO = 60

@@ -11,6 +11,7 @@ import io
 
 import pandas as pd
 import pytest
+
 from taxi_mlops.ingest.download import DownloadError, download_partition
 
 PARTITION = "2024-01"
