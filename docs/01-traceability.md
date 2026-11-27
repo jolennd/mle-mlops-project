@@ -4,9 +4,9 @@
 | R2 | Training code outside the notebook; preprocessing output equals the notebook's on a fixed sample | 1 | tests/unit/test_pipeline_matches_notebook.py::test_pipeline_matches_golden; tests/unit/test_data.py::test_clean_bounds_inclusive_and_columns | done |
 | R3 | Repeatable training command | 1 | tests/integration/test_cli.py::test_train_command_writes_model | done |
 | R4 | Trained model saved at a predictable path, with feature schema, version and locked metrics | 4 | tests/integration/test_contract_artifact.py::test_artifact_round_trips | open |
-| R5 | January 2024 data downloaded with a recorded hash | 2 | tests/unit/test_data_download.py::test_download_hash_matches_recorded | open |
-| R6 | Training data versioned with DVC; metadata committed | 2 | tests/integration/test_dvc_metadata.py::test_dvc_file_matches_recorded_hash | open |
-| R7 | Exploration uses training rows only and writes findings | 2 | tests/unit/test_eda_findings.py::test_findings_use_training_rows_only | open |
+| R5 | January 2024 data downloaded with a recorded hash | 2 | tests/unit/test_data_download.py::test_download_hash_matches_recorded; tests/unit/test_download_hardening.py::test_first_download_records_hash_after_readability_check; tests/unit/test_data_docs_hashes.py::test_docs_values_equal_data_hashes_json | done |
+| R6 | Training data versioned with DVC; metadata committed | 2 | tests/integration/test_dvc_metadata.py::test_dvc_file_matches_recorded_hash; tests/integration/test_dvc_metadata.py::test_dvc_files_are_not_ignored_and_data_files_are | done |
+| R7 | Exploration uses training rows only and writes findings | 2 | tests/unit/test_eda_findings.py::test_findings_use_training_rows_only; tests/unit/test_eda_findings.py::test_committed_findings_are_clean_and_no_images_in_docs | done |
 | R8 | Label is duration in minutes with a 60 minute horizon | 4 | tests/unit/test_labels.py::test_duration_minutes_and_horizon | open |
 | R9 | Time split by pickup date with an embargo of at least 60 minutes | 4 | tests/unit/test_split_time.py::test_embargo_covers_label_horizon; tests/unit/test_split_time.py::test_split_time_rejects_embargo_below_label_horizon | done (split code and tests exist; locked training run is stage 4) |
 | R10 | Random split recorded as a leakage finding and replaced by the time split | 0, 4 | tests/unit/test_split_time.py::test_split_is_temporal; ADR 0001 exists (tests/unit/test_docs.py::test_leakage_adr_exists not written yet) | partial |
