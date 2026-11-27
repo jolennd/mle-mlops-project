@@ -1,6 +1,7 @@
 """The training-mean baseline: compute it, lock it in a file, compare with it."""
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -55,6 +56,44 @@ def compare(model_rmse: float, lock: dict) -> dict:
         "baseline_rmse": base,
         "improvement": base - float(model_rmse),
         "beats_baseline": float(model_rmse) < base,
+    }
+
+
+def _finite_number(value) -> float | None:
+    """The value as a float if it is a real, finite number (not a bool); else None."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
+def gate(metrics: dict, lock: dict) -> dict:
+    """Quality gate: pass only if the model RMSE is below the locked baseline RMSE.
+
+    Fails closed: a missing or bad model RMSE, or a locked baseline that is missing
+    or not above zero, is a fail. The RMSE the run measured for its own mean
+    baseline is not used.
+    """
+    model_rmse = _finite_number(metrics.get("rmse"))
+    base = _finite_number(lock.get("baseline_rmse"))
+    if model_rmse is None:
+        reason = "model rmse is missing or not a finite number"
+    elif base is None or base <= 0:
+        reason = "locked baseline rmse is missing or not above zero"
+    else:
+        outcome = compare(model_rmse, lock)
+        reason = (
+            "model rmse is below the baseline"
+            if outcome["beats_baseline"]
+            else "model rmse is not below the baseline"
+        )
+        return {**outcome, "passed": outcome["beats_baseline"], "reason": reason}
+    return {
+        "passed": False,
+        "model_rmse": model_rmse,
+        "baseline_rmse": base,
+        "improvement": None,
+        "reason": reason,
     }
 
 

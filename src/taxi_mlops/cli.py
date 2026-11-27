@@ -16,7 +16,7 @@ import click
 import pandas as pd
 from mlflow.exceptions import MlflowException
 
-from taxi_mlops import config, data, features, model
+from taxi_mlops import baseline, config, data, features, model
 from taxi_mlops.verify_model import ModelVerificationError
 
 log = logging.getLogger(__name__)
@@ -203,6 +203,33 @@ def evaluate(data_path: str, fmt: str) -> None:
         err=True,
     )
     _emit(result, fmt)
+
+
+@cli.command("check-gate")
+@click.option(
+    "--metrics",
+    "metrics_path",
+    required=True,
+    help="Metrics JSON file from a training run.",
+)
+@click.option(
+    "--lock",
+    "lock_path",
+    default=lambda: str(config.BASELINE_LOCK_PATH),
+    show_default="config.BASELINE_LOCK_PATH",
+    help="Baseline lock file.",
+)
+@fmt_option
+def check_gate(metrics_path: str, lock_path: str, fmt: str) -> None:
+    """Exit 1 unless the model RMSE is below the locked baseline. Writes nothing."""
+    metrics = _call(json.loads, _require_file(metrics_path).read_text())
+    if not isinstance(metrics, dict):
+        raise click.ClickException("metrics file must hold a JSON object")
+    lock = _call(baseline.read_baseline_lock, _require_file(lock_path))
+    result = baseline.gate(metrics, lock)
+    _emit({"result": "pass" if result["passed"] else "fail", **result}, fmt)
+    if not result["passed"]:
+        raise SystemExit(1)
 
 
 @cli.command()
