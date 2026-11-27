@@ -173,7 +173,9 @@ cython_debug/
 !.env.example
 .airflow/
 db-data/
-data/raw/
+# Data files stay out of git; DVC pointer files are tracked.
+data/raw/*
+!data/raw/*.dvc
 *.skops
 *.joblib
 *.pkl
