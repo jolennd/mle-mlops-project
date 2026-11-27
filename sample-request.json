@@ -1,0 +1,6 @@
+{
+  "trips": [
+    {"PULocationID": 74, "DOLocationID": 166, "trip_distance": 1.8},
+    {"PULocationID": 129, "DOLocationID": 7, "trip_distance": 4.2}
+  ]
+}
