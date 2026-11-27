@@ -5,6 +5,7 @@ No secrets live here. The MLflow tracking URI has no default: it must be set.
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -30,6 +31,30 @@ RAW_DATA_PATH = Path(
     _get("RAW_DATA_PATH", str(REPO_ROOT / "data/raw/green_tripdata_2024-01.parquet"))
 )
 MODEL_PATH = Path(_get("MODEL_PATH", str(REPO_ROOT / "models/model.skops")))
+
+# Download settings (docs/02-data-sources.md). The base URL must be https.
+OFFICIAL_DOWNLOAD_BASE_URL = "https://d37ci6vzurychx.cloudfront.net/trip-data"
+
+
+def validate_https_url(url: str) -> str:
+    """Return the URL if it is https with a host; raise ValueError otherwise."""
+    parts = urlsplit(url)
+    if parts.scheme != "https" or not parts.hostname:
+        raise ValueError(f"download base URL must be https with a host, got: {url!r}")
+    return url.rstrip("/")
+
+
+DOWNLOAD_BASE_URL = validate_https_url(
+    _get("DOWNLOAD_BASE_URL", OFFICIAL_DOWNLOAD_BASE_URL)
+)
+DOWNLOAD_FILE_PATTERN = _get(
+    "DOWNLOAD_FILE_PATTERN", "green_tripdata_{partition}.parquet"
+)
+# Training month first, then the month used only as current data for drift monitoring.
+PARTITIONS = tuple(_get("PARTITIONS", "2024-01,2024-02").split(","))
+STAGING_DIR = Path(_get("STAGING_DIR", str(REPO_ROOT / "data/raw")))
+# Recorded SHA-256, MD5 and size per partition, committed (docs/02-data-sources.md).
+DATA_HASHES_PATH = Path(_get("DATA_HASHES_PATH", str(REPO_ROOT / "data_hashes.json")))
 
 # Model registry. The tracking URI is read with require_env("MLFLOW_TRACKING_URI").
 MODEL_REGISTRY_NAME = _get("MODEL_REGISTRY_NAME", "green-taxi-ride-duration")
