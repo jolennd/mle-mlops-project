@@ -17,9 +17,9 @@ import pyarrow as pa
 import pytest
 from click.testing import CliRunner
 from mlflow import MlflowClient
-from taxi_mlops.cli import cli
 
 from taxi_mlops import config, data, model
+from taxi_mlops.cli import cli
 
 pytestmark = [pytest.mark.integration, pytest.mark.cli]
 
