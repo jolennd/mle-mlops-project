@@ -8,12 +8,13 @@ from sklearn.metrics import root_mean_squared_error
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline, make_pipeline
 
+from taxi_mlops import config
 from taxi_mlops.data import PICKUP, TARGET
 from taxi_mlops.features import to_records
 
 # Label horizon from the brief: the label (trip duration) can reach 60 minutes
 # after pickup, so the embargo before the cutoff must be at least this long.
-LABEL_HORIZON_MINUTES = 60
+LABEL_HORIZON_MINUTES = config.LABEL_HORIZON_MINUTES
 
 
 def split_random(

@@ -35,9 +35,8 @@ def test_train_model_returns_pipeline_and_metrics():
 
 
 def test_save_model_writes_skops_file(tmp_path, monkeypatch):
-    from taxi_mlops.model import save_model, train_model
-
     from taxi_mlops import config
+    from taxi_mlops.model import save_model, train_model
 
     target = tmp_path / "nested" / "model.skops"
     monkeypatch.setattr(config, "MODEL_PATH", target)

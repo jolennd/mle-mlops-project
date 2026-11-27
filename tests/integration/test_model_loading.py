@@ -27,14 +27,13 @@ RECORDS = [{"PULocationID": "2", "DOLocationID": "3", "trip_distance": 4.2}]
 
 
 def test_load_production_model_end_to_end(tmp_path, monkeypatch):
+    from taxi_mlops import config
     from taxi_mlops.model import (
         load_production_model,
         log_and_register,
         train_model,
         write_lock,
     )
-
-    from taxi_mlops import config
 
     monkeypatch.setenv("MLFLOW_TRACKING_URI", f"sqlite:///{tmp_path / 'mlflow.db'}")
     monkeypatch.chdir(tmp_path)
@@ -55,14 +54,13 @@ def test_load_production_model_end_to_end(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("case", ["missing", "empty_sha", "wrong_sha"])
 def test_load_refuses_untrusted_state(case, tmp_path, monkeypatch):
+    from taxi_mlops import config
     from taxi_mlops.model import (
         load_production_model,
         log_and_register,
         train_model,
     )
     from taxi_mlops.verify_model import ModelVerificationError
-
-    from taxi_mlops import config
 
     assert not inspect.signature(load_production_model).parameters
 

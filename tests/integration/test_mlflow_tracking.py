@@ -22,9 +22,8 @@ def make_frame(n: int, seed: int) -> pd.DataFrame:
 
 
 def test_run_logs_params_metrics_model(tmp_path, monkeypatch):
-    from taxi_mlops.model import log_and_register, train_model
-
     from taxi_mlops import config
+    from taxi_mlops.model import log_and_register, train_model
 
     uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
     monkeypatch.setenv("MLFLOW_TRACKING_URI", uri)
@@ -43,4 +42,4 @@ def test_run_logs_params_metrics_model(tmp_path, monkeypatch):
     alias = client.get_model_version_by_alias(
         config.MODEL_REGISTRY_NAME, config.MODEL_ALIAS
     )
-    assert alias.version == str(version)
+    assert str(alias.version) == str(version)
