@@ -1,0 +1,12 @@
+{
+  "data_file": "green_tripdata_2024-01.parquet",
+  "sha256": "1512a953bed564ac68dcb622827424dfb4f68ad93c2a4572e50ef6ab0b09c1ad",
+  "split": "random 80/20, random_state=42",
+  "rows_raw": 56551,
+  "rows_clean": 52386,
+  "rows_train": 41908,
+  "rows_valid": 10478,
+  "rmse_model": 5.068848960741818,
+  "rmse_train_mean_baseline": 8.758593548232962,
+  "train_mean_duration": 13.575373437052592
+}
