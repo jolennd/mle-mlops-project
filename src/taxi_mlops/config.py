@@ -69,3 +69,28 @@ MODEL_ALIAS = _get("MODEL_ALIAS", "production")
 
 # The approved model hash lives in this committed file, not in the environment.
 MODEL_LOCK_PATH = Path(_get("MODEL_LOCK_PATH", str(REPO_ROOT / "model_lock.json")))
+
+# Prediction service (ADR 0010). Local only: the host must be loopback.
+LOOPBACK_HOSTS = ("127.0.0.1", "::1")
+
+
+def validate_loopback_host(host: str) -> str:
+    """Return the host if it is the literal 127.0.0.1 or ::1; raise ValueError otherwise."""
+    if host not in LOOPBACK_HOSTS:
+        raise ValueError(f"API_HOST must be one of {LOOPBACK_HOSTS}, got: {host!r}")
+    return host
+
+
+def validate_port(value: str) -> int:
+    """Return the port as an int if it is 1 to 65535; raise ValueError otherwise."""
+    try:
+        port = int(value)
+    except ValueError:
+        raise ValueError(f"API_PORT must be an integer, got: {value!r}") from None
+    if not 1 <= port <= 65535:
+        raise ValueError(f"API_PORT must be 1 to 65535, got: {port}")
+    return port
+
+
+API_HOST = validate_loopback_host(_get("API_HOST", "127.0.0.1"))
+API_PORT = validate_port(_get("API_PORT", "8000"))
