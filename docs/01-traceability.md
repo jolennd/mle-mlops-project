@@ -18,7 +18,7 @@
 | R16 | Prediction endpoint with request and response schemas; 422 on invalid input | 5b | tests/integration/test_contract_api.py::test_predict_schema_and_422 | done |
 | R17 | API predictions equal the training pipeline's for a fixed input | 5b | tests/integration/test_serving_matches_training.py::test_serving_matches_training_features | done |
 | R18 | API and its documentation state the historical replay scope | 5b | tests/integration/test_contract_api.py::test_openapi_states_historical_replay; tests/integration/test_contract_api.py::test_readme_states_scope_and_local_only | done |
-| R19 | GitHub Actions retrains with `uv sync --locked` on Python 3.13 and logs to MLflow | 7 (required later) | tests/unit/test_workflow_file.py::test_workflow_uses_locked_sync | open |
+| R19 | GitHub Actions retrains with `uv sync --locked` on Python 3.13 and logs to MLflow | 7 (required later) | tests/unit/test_workflow_file.py::test_workflow_uses_locked_sync; tests/unit/test_gate.py::test_gate_passes_when_rmse_is_below_baseline; tests/integration/test_cli_gate.py::test_fail_exits_one_and_says_so | done (workflow, quality gate against the baseline lock, ADR 0011; the model is not promoted in CI) |
 | R20 | Prometheus metrics exposed by the API | 8 (required later) | tests/integration/test_metrics_endpoint.py::test_metrics_exposed | open |
 | R21 | Grafana dashboard with at least one useful panel | 8 (required later) | tests/unit/test_dashboard_file.py::test_dashboard_has_panel | open |
 | R22 | Evidently report on predictions or inputs, January reference against February current | 8 (required later) | tests/integration/test_evidently_report.py::test_report_written | open |
