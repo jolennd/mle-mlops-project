@@ -74,3 +74,16 @@ def test_lock_holds_mean_baseline_rmse():
     )
     assert lock["rows_train"] == len(train)
     assert lock["rows_valid"] == len(valid)
+
+
+def test_baseline_lock_records_provenance():
+    """The committed lock names its data file hash, cutoff, embargo and sampling."""
+    from taxi_mlops import baseline
+
+    hashes = json.loads(config.DATA_HASHES_PATH.read_text())
+    lock = baseline.read_baseline_lock()
+    assert lock["data_sha256"] == hashes[config.PARTITIONS[0]]["sha256"]
+    assert lock["cutoff"] == config.SPLIT_CUTOFF
+    assert lock["embargo_minutes"] == config.EMBARGO_MINUTES
+    note = lock["sampling"].lower()
+    assert "all" in note and "no sample" in note and "no seed" in note

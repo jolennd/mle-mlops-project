@@ -31,6 +31,13 @@ RAW_DATA_PATH = Path(
     _get("RAW_DATA_PATH", str(REPO_ROOT / "data/raw/green_tripdata_2024-01.parquet"))
 )
 MODEL_PATH = Path(_get("MODEL_PATH", str(REPO_ROOT / "models/model.skops")))
+# Training-mean baseline RMSE, committed (ADR 0009).
+BASELINE_LOCK_PATH = Path(
+    _get(
+        "BASELINE_LOCK_PATH",
+        str(REPO_ROOT / "reports/results/baseline_lock.json"),
+    )
+)
 
 # Download settings (docs/02-data-sources.md). The base URL must be https.
 OFFICIAL_DOWNLOAD_BASE_URL = "https://d37ci6vzurychx.cloudfront.net/trip-data"

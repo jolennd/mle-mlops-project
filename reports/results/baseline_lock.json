@@ -1,0 +1,10 @@
+{
+  "metric": "rmse_minutes",
+  "baseline_rmse": 9.021924878867152,
+  "rows_train": 40165,
+  "rows_valid": 12196,
+  "data_sha256": "1512a953bed564ac68dcb622827424dfb4f68ad93c2a4572e50ef6ab0b09c1ad",
+  "cutoff": "2024-01-25 00:00",
+  "embargo_minutes": 60,
+  "sampling": "The model trains on all rows: no sample and no seed."
+}
