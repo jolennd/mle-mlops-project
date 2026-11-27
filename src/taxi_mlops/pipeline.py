@@ -52,6 +52,17 @@ def split_time(
     return train, valid
 
 
+def score_predictions(target: pd.Series, predictions) -> dict:
+    """Return rmse of the predictions and of a constant baseline (the target mean)."""
+    y = np.asarray(target, dtype=float)
+    pred = np.asarray(predictions, dtype=float)
+    baseline = np.full(len(y), y.mean())
+    return {
+        "rmse": float(root_mean_squared_error(y, pred)),
+        "rmse_mean_baseline": float(root_mean_squared_error(y, baseline)),
+    }
+
+
 def fit_and_score(train_df: pd.DataFrame, valid_df: pd.DataFrame) -> dict:
     """Fit on train only; return validation rmse, mean-baseline rmse and the pipeline."""
     pipeline: Pipeline = make_pipeline(DictVectorizer(), LinearRegression())

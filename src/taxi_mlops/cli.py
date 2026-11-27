@@ -16,7 +16,7 @@ import click
 import pandas as pd
 from mlflow.exceptions import MlflowException
 
-from taxi_mlops import config, data, features, model, pipeline
+from taxi_mlops import config, data, features, model
 from taxi_mlops.verify_model import ModelVerificationError
 
 log = logging.getLogger(__name__)
@@ -83,14 +83,6 @@ def _read_batch(path: str) -> pd.DataFrame:
     return df
 
 
-def _with_str_ids(df: pd.DataFrame) -> pd.DataFrame:
-    return df.astype({"PULocationID": str, "DOLocationID": str})
-
-
-def _predict(loaded, df: pd.DataFrame) -> list[float]:
-    return [float(v) for v in loaded.predict(features.to_records(_with_str_ids(df)))]
-
-
 fmt_option = click.option(
     "--format", "fmt", type=click.Choice(["text", "json"]), default="text"
 )
@@ -135,33 +127,17 @@ def cli(verbose: bool) -> None:
 def train(data_path: str, split: str, cutoff: str, seed: int, fmt: str) -> None:
     """Fit on the training part, save the model and register it."""
     _require_file(data_path)
-    cleaned = _call(lambda: data.clean(data.load_raw(data_path), keep_pickup=True))
-    if split == "time":
-        train_df, valid_df = _call(
-            pipeline.split_time, cleaned, cutoff, config.EMBARGO_MINUTES
-        )
-    else:
-        train_df, valid_df = pipeline.split_random(cleaned, seed=seed)
-    fitted, metrics = _call(model.train_model, train_df, valid_df)
-    _call(model.save_model, fitted)
-    version = _call(
-        model.log_and_register,
-        fitted,
-        metrics,
-        {"split": split, "rows_train": len(train_df), "rows_valid": len(valid_df)},
+    raw = _call(data.load_raw, data_path)
+    result = _call(
+        model.train_and_register,
+        raw,
+        split=split,
+        cutoff=cutoff,
+        embargo_minutes=config.EMBARGO_MINUTES,
+        seed=seed,
     )
-    log.info("registered version %s", version)
-    _emit(
-        {
-            "split": split,
-            "rows_train": len(train_df),
-            "rows_valid": len(valid_df),
-            "rmse": metrics["rmse"],
-            "rmse_mean_baseline": metrics["rmse_mean_baseline"],
-            "version": version,
-        },
-        fmt,
-    )
+    log.info("registered version %s", result["version"])
+    _emit(result, fmt)
 
 
 @cli.command()
@@ -196,22 +172,12 @@ def predict(
         df = _call(_read_batch, data_path)
         if output is None:
             raise click.UsageError("a batch needs --output")
-    loaded, sha = _call(model.load_production_model)
-    values = _call(_predict, loaded, df)
     if data_path is None:
-        click.echo(values[0])
+        result = _call(model.predict_batch, df)
+        click.echo(result["prediction"].iloc[0])
         return
-    result = df.copy()
-    result["prediction"] = values
-    result["model_alias"] = config.MODEL_ALIAS
-    result["model_sha256"] = sha
-    out = Path(output)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    if out.suffix.lower() == ".csv":
-        result.to_csv(out, index=False)
-    else:
-        result.to_parquet(out, index=False)
-    click.echo(f"{len(result)} predictions written to {out.name}")
+    result = _call(model.predict_batch, df, output)
+    click.echo(f"{len(result)} predictions written to {Path(output).name}")
 
 
 @cli.command()
@@ -229,33 +195,21 @@ def evaluate(data_path: str, fmt: str) -> None:
 
     On rows the model trained on this is a smoke test, not an estimate.
     """
-    cleaned = _call(lambda: data.clean(_read_table(data_path)))
-    loaded, _ = _call(model.load_production_model)
-    values = _call(_predict, loaded, cleaned)
-    target = cleaned[data.TARGET]
-    rmse = float(((target - pd.Series(values, index=target.index)) ** 2).mean() ** 0.5)
-    baseline = float(((target - target.mean()) ** 2).mean() ** 0.5)
+    raw = _call(_read_table, data_path)
+    result = _call(model.evaluate_production, raw)
     click.echo(
         "Note: the baseline is the mean of this file's own labels, a reference only, "
         "not the locked baseline.",
         err=True,
     )
-    _emit({"rmse": rmse, "rmse_mean_baseline": baseline, "rows": len(cleaned)}, fmt)
+    _emit(result, fmt)
 
 
 @cli.command()
 @fmt_option
 def info(fmt: str) -> None:
     """Show the pinned model from the lock file. Does not load the model."""
-    lock_path = Path(config.MODEL_LOCK_PATH)
-    if not lock_path.is_file():
-        raise click.ClickException(f"lock file not found: {lock_path.name}")
-    try:
-        lock = json.loads(lock_path.read_text())
-    except ValueError as exc:
-        raise click.ClickException("lock file is not valid JSON") from exc
-    keys = ("model_name", "alias", "version", "sha256")
-    _emit({k: lock.get(k) for k in keys}, fmt)
+    _emit(_call(model.read_lock), fmt)
 
 
 @cli.command("pin-model")
