@@ -151,3 +151,53 @@ def test_prediction_values_observed(client):
     # A rejected request observes nothing.
     client.post("/predict", json={"trips": []})
     assert value(client, PREDICTIONS + "_count") == 3
+
+
+def test_cancellation_is_not_counted_as_a_server_error():
+    import asyncio
+
+    from taxi_mlops.api.metrics import Metrics, MetricsMiddleware
+
+    async def cancelled_app(scope, receive, send):
+        raise asyncio.CancelledError
+
+    async def receive():
+        return {"type": "http.request"}
+
+    async def send(message):
+        pass
+
+    metrics = Metrics()
+    middleware = MetricsMiddleware(cancelled_app, metrics=metrics)
+    scope = {"type": "http", "method": "GET", "path": "/health"}
+
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(middleware(scope, receive, send))
+
+    def total(name):
+        return sum(
+            s.value
+            for family in metrics.registry.collect()
+            for s in family.samples
+            if s.name == name
+            and s.labels.get("status_class", s.labels.get("kind"))
+            in {"5xx", "server_error"}
+        )
+
+    assert total(REQUESTS) == 0
+    assert total(ERRORS) == 0
+
+
+def test_non_finite_predictions_are_not_observed():
+    import math
+
+    from taxi_mlops.api.metrics import Metrics
+
+    metrics = Metrics()
+    metrics.observe_predictions([5.0, float("nan"), float("inf"), float("-inf"), 7.5])
+
+    count = metrics.registry.get_sample_value(PREDICTIONS + "_count")
+    total = metrics.registry.get_sample_value(PREDICTIONS + "_sum")
+    assert count == 2
+    assert math.isfinite(total)
+    assert total == 12.5
