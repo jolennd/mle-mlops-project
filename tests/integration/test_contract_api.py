@@ -132,3 +132,36 @@ def test_health_answers(client):
 
     assert response.status_code == 200
     assert isinstance(response.json(), dict)
+
+
+def test_openapi_states_historical_replay(client):
+    response = client.get("/openapi.json")
+
+    assert response.status_code == 200
+    spec = response.json()
+    text = (
+        str(spec.get("info", {}).get("description", ""))
+        + " "
+        + str(spec.get("description", ""))
+    ).lower()
+    assert "completed trips" in text
+    assert "taximeter" in text
+    assert "during the trip" in text
+    assert "not a pickup-time estimator" in text or "pickup-time" in text
+    assert "never" in text and "exposed" in text
+    assert "laptop" in text
+
+    middleware_names = [m.cls.__name__ for m in client.app.user_middleware]
+    assert not any("cors" in name.lower() for name in middleware_names)
+    assert not spec.get("components", {}).get("securitySchemes")
+
+
+def test_readme_states_scope_and_local_only():
+    from pathlib import Path
+
+    readme = Path(__file__).resolve().parents[2] / "README.md"
+    text = readme.read_text().lower()
+
+    assert "completed trips" in text
+    assert "taximeter" in text
+    assert "never" in text and "exposed" in text
