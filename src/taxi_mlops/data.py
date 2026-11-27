@@ -16,12 +16,20 @@ def load_raw(path: str | Path) -> pd.DataFrame:
     return pd.read_parquet(path)
 
 
-def clean(df: pd.DataFrame) -> pd.DataFrame:
-    """Add duration in minutes, filter outliers, cast ids to str. Input is not changed."""
+PICKUP = "lpep_pickup_datetime"
+
+
+def clean(df: pd.DataFrame, keep_pickup: bool = False) -> pd.DataFrame:
+    """Add duration in minutes, filter outliers, cast ids to str. Input is not changed.
+
+    With keep_pickup=True the pickup timestamp is kept as an extra column
+    (needed for time splits); the default output is unchanged.
+    """
     out = df.copy()
     out[TARGET] = (
         out["lpep_dropoff_datetime"] - out["lpep_pickup_datetime"]
     ).dt.total_seconds() / 60
     out = out[out[TARGET].between(1, 60) & out["trip_distance"].between(0.1, 100)]
     out = out.astype({"PULocationID": str, "DOLocationID": str})
-    return out[KEY_COLUMNS + [TARGET]]
+    columns = KEY_COLUMNS + [TARGET] + ([PICKUP] if keep_pickup else [])
+    return out[columns]

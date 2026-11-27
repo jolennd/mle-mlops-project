@@ -8,8 +8,12 @@ from sklearn.metrics import root_mean_squared_error
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline, make_pipeline
 
-from taxi_mlops.data import TARGET
+from taxi_mlops.data import PICKUP, TARGET
 from taxi_mlops.features import to_records
+
+# Label horizon from the brief: the label (trip duration) can reach 60 minutes
+# after pickup, so the embargo before the cutoff must be at least this long.
+LABEL_HORIZON_MINUTES = 60
 
 
 def split_random(
@@ -17,6 +21,33 @@ def split_random(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Random train/validation split."""
     train, valid = train_test_split(df, random_state=seed, test_size=test_size)
+    return train, valid
+
+
+def split_time(
+    df: pd.DataFrame,
+    cutoff: pd.Timestamp | str,
+    embargo_minutes: int = LABEL_HORIZON_MINUTES,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Temporal split on the pickup column with an embargo before the cutoff.
+
+    train: pickup < cutoff - embargo; valid: pickup >= cutoff. Rows in between
+    are dropped so no training label overlaps the validation period.
+    """
+    if embargo_minutes < LABEL_HORIZON_MINUTES:
+        raise ValueError(
+            f"embargo_minutes={embargo_minutes} is below the label horizon "
+            f"of {LABEL_HORIZON_MINUTES} minutes"
+        )
+    cutoff = pd.Timestamp(cutoff)
+    train_end = cutoff - pd.Timedelta(minutes=embargo_minutes)
+    train = df[df[PICKUP] < train_end]
+    valid = df[df[PICKUP] >= cutoff]
+    if train.empty or valid.empty:
+        raise ValueError(
+            f"time split at {cutoff} with embargo {embargo_minutes} min "
+            f"left train={len(train)} rows, valid={len(valid)} rows"
+        )
     return train, valid
 
 
