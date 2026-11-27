@@ -164,6 +164,47 @@ Then open [01-train-ml-model.ipynb](01-train-ml-model.ipynb) and select the Pyth
 
 Run the notebook from the project root. Python commands use `uv run`, so the environment is selected automatically; no manual activation is needed.
 
+## Prediction Service
+
+A small local service predicts trip duration in minutes for completed trips.
+
+> [!WARNING]
+> This is a local service. It must never be exposed beyond this laptop. It has no login and binds only to 127.0.0.1 (`API_HOST` and `API_PORT` accept nothing else, see ADR 0010).
+
+**Scope.** The service replays completed trips. `trip_distance` is the taximeter distance measured during the trip, so the service is not a pickup-time estimator.
+
+**Before you start.** The model must be locked (`model_lock.json` holds the pinned hash) and the MLflow store must be reachable at startup (`MLFLOW_TRACKING_URI`). If the model fails verification, the service refuses to start.
+
+**Run it.**
+
+```bash
+make serve
+```
+
+**Send a request** from a second terminal, using `sample-request.json`:
+
+```bash
+curl -s -X POST -H "Content-Type: application/json" -d @sample-request.json \
+  http://127.0.0.1:8000/predict
+```
+
+A request holds 1 to 1000 trips. Each trip has `PULocationID` and `DOLocationID` (integers from 1 to 265) and `trip_distance` (miles, 0.1 to 100). Anything else returns 422.
+
+**Response shape.**
+
+```json
+{
+  "predictions": [8.4, 17.9],
+  "model_alias": "production",
+  "model_version": "1",
+  "model_sha256": "<64 hex characters>"
+}
+```
+
+`GET /health` returns a small status object. The interactive docs are at the address below.
+
+http://127.0.0.1:8000/docs
+
 ## References & Further Reading
 
 - [DVC Pipelines](https://dvc.org/doc/user-guide/pipelines): Version training inputs and reproduce dependent stages.

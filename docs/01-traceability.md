@@ -15,16 +15,16 @@
 | R13 | Fitted steps fit on training rows only | 4 | tests/unit/test_pipeline_fit.py::test_transforms_fit_on_training_rows_only | done |
 | R14 | Each training run logs parameters, metrics and the model to MLflow and registers it under an alias | 4 | tests/integration/test_mlflow_tracking.py::test_run_logs_params_metrics_model | done |
 | R15 | Model loads by alias only after its hash matches the pinned value | 5b | tests/test_verify_model.py::test_verify_then_load_by_alias_end_to_end; tests/integration/test_model_loading.py::test_load_production_model_end_to_end | done (loading code and tests; serving is stage 5b) |
-| R16 | Prediction endpoint with request and response schemas; 422 on invalid input | 5b | tests/integration/test_contract_api.py::test_predict_schema_and_422 | open |
-| R17 | API predictions equal the training pipeline's for a fixed input | 5b | tests/integration/test_contract_api.py::test_serving_matches_training_features | open |
-| R18 | API and its documentation state the historical replay scope | 5b | tests/integration/test_contract_api.py::test_openapi_states_historical_replay | open |
+| R16 | Prediction endpoint with request and response schemas; 422 on invalid input | 5b | tests/integration/test_contract_api.py::test_predict_schema_and_422 | done |
+| R17 | API predictions equal the training pipeline's for a fixed input | 5b | tests/integration/test_serving_matches_training.py::test_serving_matches_training_features | done |
+| R18 | API and its documentation state the historical replay scope | 5b | tests/integration/test_contract_api.py::test_openapi_states_historical_replay; tests/integration/test_contract_api.py::test_readme_states_scope_and_local_only | done |
 | R19 | GitHub Actions retrains with `uv sync --locked` on Python 3.13 and logs to MLflow | 7 (required later) | tests/unit/test_workflow_file.py::test_workflow_uses_locked_sync | open |
 | R20 | Prometheus metrics exposed by the API | 8 (required later) | tests/integration/test_metrics_endpoint.py::test_metrics_exposed | open |
 | R21 | Grafana dashboard with at least one useful panel | 8 (required later) | tests/unit/test_dashboard_file.py::test_dashboard_has_panel | open |
 | R22 | Evidently report on predictions or inputs, January reference against February current | 8 (required later) | tests/integration/test_evidently_report.py::test_report_written | open |
-| R23 | Every port bound to 127.0.0.1; configuration only from the environment | all | tests/unit/test_bind_addresses.py::test_all_ports_loopback | open |
+| R23 | Every port bound to 127.0.0.1; configuration only from the environment | all | tests/unit/test_bind_addresses.py::test_all_ports_loopback | done (API host and port; monitoring ports later) |
 | R24 | No secrets in committed files | all | tests/unit/test_no_secrets.py::test_no_secrets_in_tracked_files | open |
 | R25 | No local paths, usernames or secrets in tracked files or commit messages | 9 | tests/unit/test_public_files_clean.py::test_tracked_files_are_clean; commit messages checked by hand at the release review | open |
 | O1 | Optional: baseline batch against a deliberately shifted batch, drift report interpreted | 8 (required later) | tests/integration/test_evidently_report.py::test_shifted_batch_flags_drift | optional |
 | O2 | Optional: retraining triggered by meaningful drift; needs its own ADR first | 7, 8 (required later) | tests/unit/test_retrain_trigger.py::test_trigger_fires_only_above_threshold | optional |
-| O3 | Optional: smoke tests for the API and the training entry point | 1, 5b | tests/smoke/test_entry_points.py::test_train_entry_point_runs; tests/smoke/test_smoke.py::test_api_predicts (not written yet) | partial (train entry point done) |
+| O3 | Optional: smoke tests for the API and the training entry point | 1, 5b | tests/smoke/test_entry_points.py::test_train_entry_point_runs; tests/smoke/test_api_predicts.py::test_api_predicts | done |
