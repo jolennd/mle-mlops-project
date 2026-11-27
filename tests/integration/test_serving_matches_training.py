@@ -39,9 +39,9 @@ TRIPS = [
 
 def test_serving_matches_training_features(monkeypatch):
     from fastapi.testclient import TestClient
-    from taxi_mlops.api.app import create_app
 
     from taxi_mlops import model, pipeline
+    from taxi_mlops.api.app import create_app
 
     frame = synthetic_training_frame()
     fitted = pipeline.fit_and_score(frame.iloc[:150], frame.iloc[150:])["pipeline"]

@@ -24,9 +24,9 @@ def trip(pu=1, do=2, distance=1.5):
 @pytest.fixture
 def client(monkeypatch):
     from fastapi.testclient import TestClient
-    from taxi_mlops.api.app import create_app
 
     from taxi_mlops import model
+    from taxi_mlops.api.app import create_app
 
     monkeypatch.setattr(model, "load_production_model", lambda: (FakeModel(), FAKE_SHA))
     monkeypatch.setattr(
@@ -113,9 +113,9 @@ def test_response_names_model(client):
 
 def test_startup_raises_when_verification_fails(monkeypatch):
     from fastapi.testclient import TestClient
-    from taxi_mlops.api.app import create_app
 
     from taxi_mlops import model
+    from taxi_mlops.api.app import create_app
     from taxi_mlops.verify_model import ModelVerificationError
 
     def refuse():

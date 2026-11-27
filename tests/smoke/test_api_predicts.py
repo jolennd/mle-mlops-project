@@ -19,9 +19,9 @@ class FakeModel:
 
 def test_api_predicts(monkeypatch):
     from fastapi.testclient import TestClient
-    from taxi_mlops.api.app import create_app
 
     from taxi_mlops import model
+    from taxi_mlops.api.app import create_app
 
     if not SAMPLE.is_file():
         pytest.fail("sample-request.json is missing at the repository root")

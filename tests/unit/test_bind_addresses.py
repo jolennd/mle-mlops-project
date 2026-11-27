@@ -62,6 +62,7 @@ def test_all_ports_loopback(reload_config, monkeypatch):
 
     # The runner hands the settings to uvicorn and nothing else as host.
     import uvicorn
+
     from taxi_mlops.api import serve
 
     calls = []
