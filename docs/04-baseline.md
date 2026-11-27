@@ -17,7 +17,7 @@ Two splits of the same cleaned rows are recorded:
 | Training-mean baseline RMSE (minutes) | 8.758593548232962 | 9.021924878867152 |
 | Training mean duration (minutes) | 13.575373437052592 | not recorded |
 
-The two columns do not use the same validation rows, so they are not a like for like comparison. The random split mixes trips from the whole month on both sides, so neighbouring trips share conditions and the model looks slightly better; the time split validates on the last days only and gives the more honest number. In the time split 25 cleaned rows fall inside the 60 minute embargo before the cutoff and are in neither side (52386 minus 40165 minus 12196).
+The two columns do not use the same validation rows, so they are not a like for like comparison. The random split mixes trips from the whole month on both sides, so neighbouring trips share conditions and the model looks slightly better; the time split validates on the last days only and is likely the more honest number, but the difference is small (about 0.06 minutes of RMSE) and the validation rows differ. In the time split 25 cleaned rows fall inside the 60 minute embargo before the cutoff and are in neither side (52386 minus 40165 minus 12196).
 
 The training-mean baseline predicts the mean duration of the training rows for every validation row.
 
