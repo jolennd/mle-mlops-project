@@ -1,6 +1,7 @@
 """Train, save, register and load the duration model."""
 
 import json
+from importlib import metadata
 from pathlib import Path
 
 import mlflow
@@ -28,11 +29,42 @@ def train_model(
     return pipeline, result
 
 
-def save_model(pipeline: Pipeline) -> Path:
-    """Write the pipeline to config.MODEL_PATH in the skops format."""
+def metadata_path() -> Path:
+    """The informational metadata file, next to the model file."""
+    return Path(config.MODEL_PATH).with_name("model_metadata.json")
+
+
+def _package_version() -> str:
+    try:
+        return metadata.version("mle-mlops-project")
+    except metadata.PackageNotFoundError:
+        return "unknown"
+
+
+def read_artifact_metadata() -> dict:
+    """Read the metadata file. Informational only: it is never used to load a model."""
+    return json.loads(metadata_path().read_text())
+
+
+def save_model(pipeline: Pipeline, metrics: dict | None = None) -> Path:
+    """Write the pipeline in the skops format and its metadata file beside it.
+
+    The metadata (feature schema, package version, metrics) is informational.
+    Loading and verification never read it.
+    """
     path = Path(config.MODEL_PATH)
     path.parent.mkdir(parents=True, exist_ok=True)
     sio.dump(pipeline, path)
+    info = {
+        "feature_schema": {"features": list(features.FEATURES), "target": data.TARGET},
+        "version": _package_version(),
+        "metrics": {
+            k: float(v)
+            for k, v in (metrics or {}).items()
+            if k in ("rmse", "rmse_mean_baseline")
+        },
+    }
+    metadata_path().write_text(json.dumps(info, indent=2) + "\n")
     return path
 
 
@@ -117,7 +149,7 @@ def train_and_register(
     else:
         raise ValueError(f"unknown split: {split}")
     fitted, metrics = train_model(train_df, valid_df)
-    save_model(fitted)
+    save_model(fitted, metrics)
     version = log_and_register(
         fitted,
         metrics,

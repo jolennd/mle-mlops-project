@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from taxi_mlops import labels
+
 KEY_COLUMNS = ["PULocationID", "DOLocationID", "trip_distance"]
 TARGET = "duration"
 
@@ -26,9 +28,7 @@ def clean(df: pd.DataFrame, keep_pickup: bool = False) -> pd.DataFrame:
     (needed for time splits); the default output is unchanged.
     """
     out = df.copy()
-    out[TARGET] = (
-        out["lpep_dropoff_datetime"] - out["lpep_pickup_datetime"]
-    ).dt.total_seconds() / 60
+    out[TARGET] = labels.duration_minutes(out)
     out = out[out[TARGET].between(1, 60) & out["trip_distance"].between(0.1, 100)]
     out = out.astype({"PULocationID": str, "DOLocationID": str})
     columns = KEY_COLUMNS + [TARGET] + ([PICKUP] if keep_pickup else [])
