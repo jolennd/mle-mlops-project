@@ -9,7 +9,7 @@ export UV_LOCKED := 1
 -include make/transform.mk
 -include make/orchestrate.mk
 -include make/registry.mk
-.PHONY: test-fast test test-behavioral lint format validate-gates check-versions reference-record upgrade-check
+.PHONY: download eda test-fast test test-behavioral lint format validate-gates check-versions reference-record upgrade-check
 
 test-fast:
 	uv run pytest -m "not dbserver and not docker and not deploy and not model and not data and not transform and not reference and not behavioral"
@@ -36,3 +36,12 @@ upgrade-check:
 	$(MAKE) test-fast
 	@if [ -f make/transform.mk ]; then $(MAKE) transform transform-test; fi
 	uv run pytest -m reference
+
+# Download one monthly file with a recorded hash: make download PARTITION=2024-01
+download:
+	@test -n "$(PARTITION)" || { echo "usage: make download PARTITION=2024-01" >&2; exit 2; }
+	uv run python -m taxi_mlops.ingest.download $(PARTITION) $(if $(FORCE),--force)
+
+# Exploration findings on the training rows only (text, no plots).
+eda:
+	uv run python -m taxi_mlops.eda --write docs/05-exploration-findings.md
