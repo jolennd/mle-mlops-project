@@ -26,15 +26,10 @@ By the end of this repository, you should be able to:
 | File / Folder | Description |
 |---|---|
 | [**assets**](assets/) | Visual aids referenced in the repository. |
-| [**solution/README.md**](solution/README.md) | Optional reference workflow using Iris, DVC, MLflow, FastAPI, and monitoring. |
-| [**solution/src**](solution/src/) | Data preparation, training, API, and report scripts for the reference solution. |
-| [**solution/monitoring**](solution/monitoring/) | Prometheus configuration and provisioned Grafana dashboard. |
-| [**solution/docker-compose.yaml**](solution/docker-compose.yaml) | The three-service reference stack. |
-| [**.github/workflows/reference-solution.yaml**](.github/workflows/reference-solution.yaml) | Existing workflow that validates the reference pipeline and API. |
 | [**pyproject.toml**](pyproject.toml) | Project configuration and dependencies. |
-| [**uv.lock**](uv.lock) | Dependency lock file shared by the notebook and reference solution. |
+| [**uv.lock**](uv.lock) | Dependency lock file shared by the notebook and the project code. |
 
-The starter notebook comes from [mle-monitoring-in-ml](https://github.com/neuefische/mle-monitoring-in-ml/blob/2a805a98f7d6cf2266b291c0984c98f93bc6d9d3/01-train-ml-model.ipynb). The Iris solution illustrates the operational workflow; it is not a replacement for refactoring your taxi model.
+The starter notebook comes from [mle-monitoring-in-ml](https://github.com/neuefische/mle-monitoring-in-ml/blob/2a805a98f7d6cf2266b291c0984c98f93bc6d9d3/01-train-ml-model.ipynb).
 
 ## Project Flow
 
@@ -51,22 +46,23 @@ flowchart TD
     H --> J["HTML drift report"]
 ```
 
-## Local Data Services
+## Local Services
 
-The notebook uses a local MLflow SQLite tracking store. The reference solution provides an API, Prometheus, and Grafana through Docker Compose:
+Everything runs on this laptop, and every service listens on 127.0.0.1 only.
 
 | Service | Local URL |
 |---|---|
-| Notebook MLflow UI (when started) | <http://127.0.0.1:5000> |
-| Reference prediction API / Swagger UI | <http://127.0.0.1:8000/docs> |
+| Prediction API and Swagger UI | <http://127.0.0.1:8000/docs> |
+| API metrics for Prometheus | <http://127.0.0.1:8000/metrics> |
 | Prometheus targets | <http://127.0.0.1:9090/targets> |
 | Grafana | <http://127.0.0.1:3000> |
+| MLflow server (when started with `make mlflow-server`) | <http://127.0.0.1:5001> |
 
-Grafana's initial local login is `admin` / `admin`. These services and default credentials are for local learning, not public deployment. Follow [solution/README.md](solution/README.md) to start the reference stack.
+Grafana has no default login. Its admin password is read from the untracked `.env` (variable `GRAFANA_ADMIN_PASSWORD`, name only in `.env.example`) and the stack refuses to start without it.
 
 ## Prerequisites
 
-- **Docker Desktop**: required for the reference monitoring stack and for validating a containerized project. Follow the [installation instructions](https://docs.docker.com/get-docker/) if you do not have it yet. Make sure it is **installed and running** before starting the containers.
+- **Docker Desktop**: required for the monitoring stack (Prometheus and Grafana run in containers; the API runs on your machine). Follow the [installation instructions](https://docs.docker.com/get-docker/) if you do not have it yet. Make sure it is **installed and running** before `make monitoring-up`.
 
 ## Setup
 
@@ -130,7 +126,7 @@ cd <repo-name>
 uv sync
 ```
 
-The notebook and `solution/` share this environment. Do not create another environment inside `solution/`.
+The notebook and the project code share this environment. Do not create another environment.
 
 ---
 
@@ -142,7 +138,7 @@ Copy the template once:
 cp .env.example .env
 ```
 
-Keep the default local tracking URI for the taxi notebook. The Iris reference solution manages its own tracking store in `solution/mlflow.db`.
+Keep the default local tracking URI for the taxi notebook.
 
 > [!CAUTION]
 > Never commit `.env`. It is git-ignored because environment files often hold secrets. Only `.env.example`, with placeholder or default values, belongs in the repository.
@@ -204,6 +200,40 @@ A request holds 1 to 1000 trips. Each trip has `PULocationID` and `DOLocationID`
 `GET /health` returns a small status object. The interactive docs are at the address below.
 
 http://127.0.0.1:8000/docs
+
+## Retraining and Quality Gate
+
+The workflow `.github/workflows/retrain.yml` retrains on the January file with `uv sync --locked`, logs the run to a runner-local MLflow store and fails unless the model RMSE is below the locked training-mean baseline. It runs on manual dispatch and on pull requests, with a read-only token and no secrets. It never promotes a model: pinning a model stays a manual, reviewed commit (ADR 0011).
+
+## Monitoring
+
+Prometheus scrapes the API, Grafana shows a dashboard provisioned from files, and an Evidently report compares January (reference) with February (current). The full guide, including the reading of the report, is in [docs/06-monitoring.md](docs/06-monitoring.md).
+
+Set `GRAFANA_ADMIN_PASSWORD` in your `.env` once, then:
+
+```bash
+make serve               # terminal 1: the API
+make monitoring-up       # Prometheus and Grafana in containers
+curl -s -X POST -H "Content-Type: application/json" -d @sample-request.json \
+  http://127.0.0.1:8000/predict
+make monitoring-check    # Prometheus shows the API target as up
+make drift-report        # writes reports/monitoring/drift_2024-01_vs_2024-02.html
+make monitoring-down     # stop the containers
+```
+
+| Service | Port | Bound to |
+|---|---|---|
+| API | 8000 | 127.0.0.1 |
+| Prometheus | 9090 | 127.0.0.1 |
+| Grafana | 3000 | 127.0.0.1 |
+
+**Security summary.**
+- Every port is bound to 127.0.0.1. The API settings accept nothing else, and the compose file publishes the two container ports on 127.0.0.1 only.
+- Container images are the official Prometheus and Grafana images, pinned by tag and digest, and updated through Dependabot with a 14 day cooldown.
+- The containers drop all capabilities, mount their configuration read-only and never mount the Docker socket. Grafana's plugin installer is disabled, so it downloads no code at runtime.
+- No secrets in the repository. The Grafana admin password lives only in the untracked `.env`, and a test scans the tracked files for secrets and local paths.
+- Workflows run on push, pull request and manual dispatch only, never `pull_request_target`, with read-only permissions.
+- `/metrics` has no login. This is acceptable only because the API listens on 127.0.0.1 (ADR 0012).
 
 ## References & Further Reading
 

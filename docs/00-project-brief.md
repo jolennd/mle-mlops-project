@@ -21,9 +21,9 @@ Training: TLC green taxi Parquet, January 2024. Current data for drift monitorin
 The notebook uses a random 80/20 split (`train_test_split`, `random_state=42`). Trips close in time can land on both sides. The baseline reproduces this split to match the notebook. The finding is recorded in ADR 0001 and fixed with the time split above when training is rebuilt.
 
 ## Stack
-database later, transform later, orchestrator later, cli click, registry mlflow, deploy later, monitoring later. See `stack.toml`.
+database later, transform later, orchestrator later, cli click, registry mlflow, deploy later, monitoring prometheus-grafana. See `stack.toml`.
 
-## Phase plan
-- Run: refactor, data (files only: download with a recorded hash, exploration on training rows only), train and lock, predict endpoint.
-- Skipped, one ADR each: tuning (ADR 0002), resource API (ADR 0003), containers (ADR 0004).
-- Required by the brief and run later, not skipped: CI/CD (retraining with GitHub Actions) and monitoring (Evidently, Prometheus, Grafana).
+## Plan
+- Run: refactor, data (files only: download with a recorded hash, exploration on training rows only), train and lock, predict endpoint, CI/CD retraining (ADR 0011), monitoring with Prometheus, Grafana and Evidently (ADR 0012).
+- Skipped, one ADR each: tuning (ADR 0002), resource API (ADR 0003), containers for the API (ADR 0004, amended by ADR 0012 for the monitoring services only).
+- Optional, not built: a drift report on a deliberately shifted batch (O1) and retraining triggered by drift (O2, skipped by decision).
