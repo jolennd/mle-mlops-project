@@ -3,7 +3,7 @@ name = "mle-mlops-project"
 version = "0.1.0"
 requires-python = ">=3.13.17"
 dependencies = [
-    "click>=8.3.0",
+    "click>=8.5.1",
     "dvc>=3.67.1",
     "evidently>=0.7.23",
     "fastapi>=0.136.1",
