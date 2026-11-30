@@ -43,6 +43,31 @@ How to read it:
 - **January predictions are in-sample.** January is the training month, so the model has seen those trips. The reading therefore rests mainly on the inputs and on the shift of February predictions against January, and it says nothing about prediction error.
 - **Scope.** The report has no labels, one month pair, and no alerting. It shows that the inputs and outputs look alike, not that the model is accurate on February.
 
+## Synthetic shift check
+`make drift-shift-demo` writes a report of the January reference against an artificially shifted February, to show that the report can detect drift when there is some. The shifted data is synthetic. It says nothing about real trips or about the accuracy of the model.
+
+The shift, exactly as coded in `shift_current`:
+- `trip_distance` is multiplied by 1.5 and capped at 100 miles, the API limit.
+- Each row independently has a 30 percent chance, drawn with seed 42, of getting the most common January pickup zone. About 30 percent of the rows change overall, not exactly 30 percent.
+- Drop-off zones and every other column are unchanged, so `DOLocationID` is the negative control.
+- The shift is applied to the inputs, before the model predicts. The prediction column is the production model's output on the shifted inputs.
+
+Result of the last run, with the real numbers from the report's own data:
+
+| Column | Test | Score | Drift detected |
+|---|---|---|---|
+| `PULocationID` | Jensen-Shannon distance | 0.1797 | yes |
+| `DOLocationID` | Jensen-Shannon distance | 0.0460 | no |
+| `trip_distance` | Wasserstein distance (normed) | 0.5218 | yes |
+| `prediction` | Wasserstein distance (normed) | 0.5085 | yes |
+
+3 of 4 columns drifted, a drifted share of 0.75 against a limit of 0.5. The control run, the same code on the unshifted February, finds 0 drifted columns. `DOLocationID` keeps exactly its control score.
+
+How to read it:
+- It shows that the report and its thresholds can see a shift of this size. It is not evidence about real drift.
+- The pickup zone score is the closest to the 0.1 threshold, so a smaller shift would most likely be missed there first.
+- The HTML is git-ignored and is not committed. Its file name says synthetic, but the page itself carries no label, so do not share it as a real report.
+
 ## Limitations
 - The 5xx panel can include failures that happen after a response has started, because the client may already have received the real status.
 - The latency panels include the `/metrics` and `/health` requests, and they show gaps when there is no traffic.
@@ -51,6 +76,6 @@ How to read it:
 - Grafana's startup plugin installer is disabled by design, so Grafana runs only the plugins in its pinned image and downloads no code at runtime (ADR 0012).
 - Prometheus scrapes `host.docker.internal:8000`. If `API_PORT` changes, change `monitoring/prometheus/prometheus.yml` too. This depends on the Docker runtime reaching the host loopback, which `make monitoring-check` verifies.
 
-## Not built
-- **O1**, a drift report of a baseline batch against a deliberately shifted batch: not started.
+## Optional items
+- **O1**, a drift report of a baseline batch against a deliberately shifted batch: done as a synthetic check, see "Synthetic shift check". It does not test real drift.
 - **O2**, retraining triggered by drift: skipped by decision. It would need its own ADR first.

@@ -199,7 +199,8 @@ def write_shifted_report(
 ) -> dict:
     """Like write_report, but the current trips get the synthetic shift first.
 
-    The shift is artificial, so the report only shows that drift can be detected.
+    The shift is artificial, so the report only shows that drift can be detected. The
+    saved HTML carries no synthetic label: only its file name does.
     """
     reference_file, current_file = _input_files(reference_path, current_path)
     target = Path(output) if output else config.DRIFT_SYNTHETIC_REPORT_PATH

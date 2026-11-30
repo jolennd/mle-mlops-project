@@ -26,4 +26,4 @@ database later, transform later, orchestrator later, cli click, registry mlflow,
 ## Plan
 - Run: refactor, data (files only: download with a recorded hash, exploration on training rows only), train and lock, predict endpoint, CI/CD retraining (ADR 0011), monitoring with Prometheus, Grafana and Evidently (ADR 0012).
 - Skipped, one ADR each: tuning (ADR 0002), resource API (ADR 0003), containers for the API (ADR 0004, amended by ADR 0012 for the monitoring services only).
-- Optional, not built: a drift report on a deliberately shifted batch (O1) and retraining triggered by drift (O2, skipped by decision).
+- Optional: a drift report on a deliberately shifted, synthetic batch (O1, done, see docs/06-monitoring.md). Retraining triggered by drift (O2) is skipped by decision and not built.

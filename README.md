@@ -218,6 +218,7 @@ curl -s -X POST -H "Content-Type: application/json" -d @sample-request.json \
   http://127.0.0.1:8000/predict
 make monitoring-check    # Prometheus shows the API target as up
 make drift-report        # writes reports/monitoring/drift_2024-01_vs_2024-02.html
+make drift-shift-demo    # synthetic shifted batch: shows the report can see drift (git-ignored output)
 make monitoring-down     # stop the containers
 ```
 
