@@ -46,6 +46,11 @@ DRIFT_REPORT_PATH = Path(
     )
 )
 
+# Synthetic drift report, written by drift-shift-demo. A fixed path: git ignores it.
+DRIFT_SYNTHETIC_REPORT_PATH = (
+    REPO_ROOT / "reports/monitoring/drift_synthetic_shift_2024-01_vs_2024-02.html"
+)
+
 # Download settings (docs/02-data-sources.md). The base URL must be https.
 OFFICIAL_DOWNLOAD_BASE_URL = "https://d37ci6vzurychx.cloudfront.net/trip-data"
 

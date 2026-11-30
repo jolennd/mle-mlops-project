@@ -25,6 +25,9 @@ SHIFT_SEED = 42
 SHIFT_DISTANCE_FACTOR = 1.5
 SHIFT_PICKUP_SHARE = 0.3
 MAX_DISTANCE = 100.0  # the API limit for trip_distance, in miles
+SYNTHETIC_NAME = (
+    "SYNTHETIC SHIFT: January reference against shifted February (artificial data)"
+)
 
 
 def _raw_path(partition: str) -> Path:
@@ -75,29 +78,101 @@ def shift_current(current: pd.DataFrame, reference: pd.DataFrame) -> pd.DataFram
     return shifted
 
 
-def prepare(raw: pd.DataFrame, loaded) -> pd.DataFrame:
-    """Clean raw trips like training does and add the model's prediction."""
-    cleaned = data.clean(raw)
+def _with_prediction(cleaned: pd.DataFrame, loaded) -> pd.DataFrame:
+    """The model inputs of cleaned trips plus the model's prediction."""
     frame = cleaned[data.KEY_COLUMNS].copy()
     frame[PREDICTION] = model._predict_values(loaded, cleaned)
     return frame[COLUMNS]
 
 
+def prepare(raw: pd.DataFrame, loaded) -> pd.DataFrame:
+    """Clean raw trips like training does and add the model's prediction."""
+    return _with_prediction(data.clean(raw), loaded)
+
+
+DRIFT_CHECK_PREFIX = "Value Drift for column "
+
+
+def _summarize(snapshot, checks) -> dict:
+    """Per column test, score, threshold and drift flag, and the dataset-level counts.
+
+    The scores and thresholds come from the report. The drift flag is Evidently's own
+    decision, read from a run with its tests on: for large samples it compares a
+    distance with the threshold, for small samples a p-value, and the direction differs.
+    """
+    flags = {
+        check["name"].removeprefix(DRIFT_CHECK_PREFIX): check["status"] == "FAIL"
+        for check in checks.dict()["tests"]
+        if check["name"].startswith(DRIFT_CHECK_PREFIX)
+    }
+    columns, share, limit = {}, None, None
+    for metric in snapshot.dict()["metrics"]:
+        settings, value = metric["config"], metric["value"]
+        if "column" in settings:
+            columns[settings["column"]] = {
+                "test": settings["method"],
+                "score": float(value),
+                "threshold": float(settings["threshold"]),
+                "drifted": flags[settings["column"]],
+            }
+        else:
+            share, limit = float(value["share"]), float(settings["drift_share"])
+    ordered = {column: columns[column] for column in COLUMNS}
+    drifted = [column for column, entry in ordered.items() if entry["drifted"]]
+    return {
+        "columns": ordered,
+        "drifted_columns": drifted,
+        "drifted_count": len(drifted),
+        "drifted_share": share,
+        "share_limit": limit,
+    }
+
+
 def render_report(
-    reference: pd.DataFrame, current: pd.DataFrame, output: str | Path
-) -> None:
-    """Write the drift report as HTML. Current data goes first in Evidently's run."""
+    reference: pd.DataFrame,
+    current: pd.DataFrame,
+    output: str | Path,
+    name: str | None = None,
+) -> dict:
+    """Write the drift report as HTML and return its summary.
+
+    Current data goes first in Evidently's run. The name, when given, is the report name.
+    """
     definition = DataDefinition(
         numerical_columns=NUMERICAL, categorical_columns=CATEGORICAL
     )
     reference_set = Dataset.from_pandas(reference[COLUMNS], data_definition=definition)
     current_set = Dataset.from_pandas(current[COLUMNS], data_definition=definition)
-    snapshot = Report([DataDriftPreset()]).run(current_set, reference_set)
+    snapshot = Report([DataDriftPreset()]).run(current_set, reference_set, name=name)
+    checks = Report([DataDriftPreset()], include_tests=True).run(
+        current_set, reference_set
+    )
 
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)
     # Evidently writes only when it is given a string path.
     snapshot.save_html(str(target))
+    return _summarize(snapshot, checks)
+
+
+def _input_files(reference_path, current_path) -> tuple[Path, Path]:
+    reference = (
+        Path(reference_path) if reference_path else _raw_path(config.PARTITIONS[0])
+    )
+    current = Path(current_path) if current_path else _raw_path(config.PARTITIONS[1])
+    return _require_file(reference), _require_file(current)
+
+
+def _result(reference_file, current_file, reference, current, target, found) -> dict:
+    return {
+        "reference_file": reference_file.name,
+        "current_file": current_file.name,
+        "reference_rows": len(reference),
+        "current_rows": len(current),
+        "columns": list(COLUMNS),
+        "output": _display(target),
+        "drift": found,
+    }
 
 
 def write_report(
@@ -106,24 +181,37 @@ def write_report(
     output: str | Path | None = None,
 ) -> dict:
     """Build the report from two raw files; the defaults are the first two partitions."""
-    reference_file = _require_file(
-        Path(reference_path) if reference_path else _raw_path(config.PARTITIONS[0])
-    )
-    current_file = _require_file(
-        Path(current_path) if current_path else _raw_path(config.PARTITIONS[1])
-    )
+    reference_file, current_file = _input_files(reference_path, current_path)
     target = Path(output) if output else config.DRIFT_REPORT_PATH
 
     loaded, _ = model.load_production_model()
     reference = prepare(data.load_raw(reference_file), loaded)
     current = prepare(data.load_raw(current_file), loaded)
-    render_report(reference, current, target)
+    found = render_report(reference, current, target)
 
-    return {
-        "reference_file": reference_file.name,
-        "current_file": current_file.name,
-        "reference_rows": len(reference),
-        "current_rows": len(current),
-        "columns": list(COLUMNS),
-        "output": _display(target),
-    }
+    return _result(reference_file, current_file, reference, current, target, found)
+
+
+def write_shifted_report(
+    reference_path: str | Path | None = None,
+    current_path: str | Path | None = None,
+    output: str | Path | None = None,
+) -> dict:
+    """Like write_report, but the current trips get the synthetic shift first.
+
+    The shift is artificial, so the report only shows that drift can be detected.
+    """
+    reference_file, current_file = _input_files(reference_path, current_path)
+    target = Path(output) if output else config.DRIFT_SYNTHETIC_REPORT_PATH
+
+    loaded, _ = model.load_production_model()
+    reference_cleaned = data.clean(data.load_raw(reference_file))
+    current_cleaned = shift_current(
+        data.clean(data.load_raw(current_file)), reference_cleaned
+    )
+    reference = _with_prediction(reference_cleaned, loaded)
+    current = _with_prediction(current_cleaned, loaded)
+    found = render_report(reference, current, target, name=SYNTHETIC_NAME)
+
+    result = _result(reference_file, current_file, reference, current, target, found)
+    return {**result, "synthetic": True, "report_name": SYNTHETIC_NAME}

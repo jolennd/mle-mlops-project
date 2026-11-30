@@ -191,3 +191,6 @@ data/predictions/
 mlflow.db*
 mlartifacts/
 mlruns/
+
+# Synthetic drift report: never committed
+reports/monitoring/*synthetic*.html
