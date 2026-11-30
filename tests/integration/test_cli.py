@@ -319,3 +319,35 @@ def test_root_help_version_and_unknown_command(runner):
     assert runner.invoke(cli, ["--version"]).exit_code == 0
     assert "--verbose" in runner.invoke(cli, ["--help"]).output
     assert runner.invoke(cli, ["no-such-command"]).exit_code == 2
+
+
+def test_drift_report_command(runner, locked, work):
+    reference, current = Path("data") / "jan.parquet", Path("data") / "feb.parquet"
+    make_raw(seed=1).to_parquet(reference)
+    make_raw(seed=2).to_parquet(current)
+
+    result = runner.invoke(
+        cli,
+        [
+            "drift-report",
+            "--reference",
+            str(reference),
+            "--current",
+            str(current),
+            "--output",
+            "reports/drift.html",
+            "--format",
+            "json",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    summary = json.loads(result.stdout)
+    assert summary["reference_rows"] == len(data.clean(data.load_raw(reference)))
+    assert summary["current_rows"] == len(data.clean(data.load_raw(current)))
+    report = work / "reports" / "drift.html"
+    assert report.is_file() and report.stat().st_size > 0
+    for text in (result.stdout, result.stderr):
+        assert str(work) not in text
+        assert str(Path.home()) not in text
+    assert "drift-report" in runner.invoke(cli, ["--help"]).output
