@@ -3,9 +3,10 @@
 from contextlib import asynccontextmanager
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 
 from taxi_mlops import config, model
+from taxi_mlops.api.metrics import Metrics, MetricsMiddleware
 from taxi_mlops.api.schemas import PredictRequest, PredictResponse
 
 TITLE = "Taxi trip duration service"
@@ -29,10 +30,16 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     app = FastAPI(title=TITLE, description=DESCRIPTION, version="1", lifespan=lifespan)
+    app.state.metrics = Metrics()
+    app.add_middleware(MetricsMiddleware, metrics=app.state.metrics)
 
     @app.get("/health")
     def health() -> dict:
         return {"status": "ok"}
+
+    @app.get("/metrics", include_in_schema=False)
+    def metrics(request: Request) -> Response:
+        return request.app.state.metrics.render()
 
     @app.post("/predict", response_model=PredictResponse)
     def predict(body: PredictRequest, request: Request) -> PredictResponse:
@@ -42,6 +49,7 @@ def create_app() -> FastAPI:
             values = model._predict_values(state.model, frame)
         except Exception:  # noqa: BLE001
             raise HTTPException(status_code=500, detail="Prediction failed.") from None
+        state.metrics.observe_predictions(values)
         return PredictResponse(
             predictions=values,
             model_alias=config.MODEL_ALIAS,
