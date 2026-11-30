@@ -31,6 +31,8 @@ services:
       GF_LOG_MODE: console
     volumes:
       - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
     tmpfs:
       - /tmp
     read_only: true
