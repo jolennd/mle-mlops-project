@@ -8,6 +8,7 @@ training month.
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from evidently import DataDefinition, Dataset, Report
 from evidently.presets import DataDriftPreset
@@ -18,6 +19,12 @@ PREDICTION = "prediction"
 CATEGORICAL = ["PULocationID", "DOLocationID"]
 NUMERICAL = ["trip_distance", PREDICTION]
 COLUMNS = CATEGORICAL + NUMERICAL
+
+# The synthetic shift used to check that the report can see drift. All values are fixed.
+SHIFT_SEED = 42
+SHIFT_DISTANCE_FACTOR = 1.5
+SHIFT_PICKUP_SHARE = 0.3
+MAX_DISTANCE = 100.0  # the API limit for trip_distance, in miles
 
 
 def _raw_path(partition: str) -> Path:
@@ -37,6 +44,35 @@ def _display(path: Path) -> str:
         return path.relative_to(config.REPO_ROOT).as_posix()
     except ValueError:
         return str(path)
+
+
+def shift_current(current: pd.DataFrame, reference: pd.DataFrame) -> pd.DataFrame:
+    """Return a synthetic, deliberately shifted copy of the cleaned current trips.
+
+    This data is artificial. It only shows that the drift report can detect drift when
+    there is some, and says nothing about real trips or about the model.
+
+    The shift is fixed and repeatable:
+    - trip_distance is multiplied by SHIFT_DISTANCE_FACTOR and capped at MAX_DISTANCE;
+    - each row independently has a SHIFT_PICKUP_SHARE chance, drawn with SHIFT_SEED,
+      of getting the most common pickup zone of the reference, so about 30 percent
+      of the rows overall, not exactly 30 percent; a row already in that zone counts
+      as chosen but does not change;
+    - dropoff zones and every other column are left as they are.
+
+    Apply it to cleaned trips, before the model predicts. Neither input is changed.
+
+    Raises:
+        ValueError: when the reference frame is empty or has no valid pickup zones.
+    """
+    shifted = current.copy()
+    shifted["trip_distance"] = (shifted["trip_distance"] * SHIFT_DISTANCE_FACTOR).clip(
+        upper=MAX_DISTANCE
+    )
+    top_zone = reference["PULocationID"].value_counts().idxmax()
+    moved = np.random.default_rng(SHIFT_SEED).random(len(shifted)) < SHIFT_PICKUP_SHARE
+    shifted.loc[moved, "PULocationID"] = top_zone
+    return shifted
 
 
 def prepare(raw: pd.DataFrame, loaded) -> pd.DataFrame:
