@@ -10,6 +10,7 @@ export UV_LOCKED := 1
 -include make/orchestrate.mk
 -include make/registry.mk
 -include make/serve.mk
+-include make/monitoring.mk
 .PHONY: download eda test-fast test test-behavioral lint format validate-gates check-versions reference-record upgrade-check
 
 test-fast:

@@ -15,3 +15,9 @@ updates:
       interval: "monthly"
     cooldown:
       default-days: 14
+  - package-ecosystem: "docker-compose"
+    directory: "/monitoring"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 14
