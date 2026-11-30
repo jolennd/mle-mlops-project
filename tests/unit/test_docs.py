@@ -27,3 +27,13 @@ def test_heldout_slice_adr_retires_r11_and_keeps_r12():
     for skipped in ("Cross-validation folds", "Per-fold scores", "naive reference"):
         assert skipped in text
     assert "Behavioral tests" in text
+
+
+def test_monitoring_adr_exists():
+    text = _text("0012-monitoring-services.md")
+    assert text.startswith("# ADR 12")
+    assert "Status: accepted" in text
+    for word in ("ADR 0004", "Prometheus", "Grafana", "127.0.0.1", "digest"):
+        assert word in text, word
+    assert "host.docker.internal" in text
+    assert "MLflow" in text
