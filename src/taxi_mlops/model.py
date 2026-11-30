@@ -69,24 +69,29 @@ def save_model(pipeline: Pipeline, metrics: dict | None = None) -> Path:
 
 
 def log_and_register(pipeline: Pipeline, metrics: dict, params: dict) -> str:
-    """Log one run, register the model and point the alias at the new version."""
+    """Log one run, register the model and point the alias at the new version.
+
+    MLflow's process-wide settings are put back afterwards, also when the run fails.
+    """
     tracking_uri = config.require_env("MLFLOW_TRACKING_URI")
     verify_model.check_tracking_uri(tracking_uri)
-    mlflow.set_tracking_uri(tracking_uri)
-    mlflow.set_experiment(config.MODEL_REGISTRY_NAME)
-    with mlflow.start_run():
-        mlflow.log_params(params)
-        mlflow.log_metric("rmse", float(metrics["rmse"]))
-        info = mlflow.sklearn.log_model(
-            pipeline,
-            name="model",
-            serialization_format="skops",
-            registered_model_name=config.MODEL_REGISTRY_NAME,
+    with verify_model.mlflow_store(tracking_uri):
+        mlflow.set_experiment(config.MODEL_REGISTRY_NAME)
+        with mlflow.start_run():
+            mlflow.log_params(params)
+            mlflow.log_metric("rmse", float(metrics["rmse"]))
+            info = mlflow.sklearn.log_model(
+                pipeline,
+                name="model",
+                serialization_format="skops",
+                registered_model_name=config.MODEL_REGISTRY_NAME,
+            )
+        version = str(info.registered_model_version)
+        MlflowClient(
+            tracking_uri, registry_uri=tracking_uri
+        ).set_registered_model_alias(
+            config.MODEL_REGISTRY_NAME, config.MODEL_ALIAS, version
         )
-    version = str(info.registered_model_version)
-    MlflowClient(tracking_uri).set_registered_model_alias(
-        config.MODEL_REGISTRY_NAME, config.MODEL_ALIAS, version
-    )
     return version
 
 
@@ -100,7 +105,7 @@ def write_lock() -> dict:
     local_dir = verify_model.download(_model_uri(), tracking_uri)
     sha = verify_model.model_sha256(local_dir)
     version = (
-        MlflowClient(tracking_uri)
+        MlflowClient(tracking_uri, registry_uri=tracking_uri)
         .get_model_version_by_alias(config.MODEL_REGISTRY_NAME, config.MODEL_ALIAS)
         .version
     )

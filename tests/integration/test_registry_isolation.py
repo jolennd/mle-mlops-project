@@ -18,6 +18,7 @@ from taxi_mlops import config
 pytestmark = pytest.mark.integration
 
 # Filled by the probe test and read by the reset test, which runs after the setter test.
+MLFLOW_ENV_NAMES = ("MLFLOW_TRACKING_URI", "MLFLOW_REGISTRY_URI")
 SEEN: dict[str, str] = {}
 
 
@@ -48,11 +49,16 @@ def is_inside(uri: str, folder: Path) -> bool:
 
 @pytest.fixture(scope="module", autouse=True)
 def contain_mlflow_settings():
-    """Put the MLflow settings back after this module, whatever the tests did to them."""
-    tracking, registry = mlflow.get_tracking_uri(), mlflow.get_registry_uri()
+    """Leave the MLflow settings unset after this module, whatever the tests did."""
+    env = {name: os.environ.get(name) for name in MLFLOW_ENV_NAMES}
     yield
-    mlflow.set_tracking_uri(tracking)
-    mlflow.set_registry_uri(registry)
+    mlflow.set_tracking_uri(None)
+    mlflow.set_registry_uri(None)
+    for name, value in env.items():
+        if value is None:
+            os.environ.pop(name, None)
+        else:
+            os.environ[name] = value
 
 
 def test_loader_reads_the_store_it_is_pointed_at(tmp_path, monkeypatch):
@@ -139,6 +145,7 @@ def test_isolation_probe_sees_a_throwaway_store(tmp_path):
 
 def test_isolation_setter_changes_both_uris(tmp_path):
     store = sqlite_uri(tmp_path / "setter.db")
+    SEEN["setter_store"] = store
     mlflow.set_tracking_uri(store)
     mlflow.set_registry_uri(store)
 
@@ -146,8 +153,42 @@ def test_isolation_setter_changes_both_uris(tmp_path):
     assert mlflow.get_registry_uri() == store
 
 
-def test_isolation_uris_are_reset_for_the_next_test():
-    if not SEEN:
+def test_isolation_uris_are_reset_for_the_next_test(tmp_path):
+    if "setter_store" not in SEEN:
         pytest.skip("run after the probe and setter tests")
 
-    assert effective_settings() == SEEN
+    # Each test has its own store, so compare with the setter's store, not the probe's.
+    now = effective_settings()
+    assert is_inside(now["tracking_env"], tmp_path)
+    assert now["tracking_env"] != SEEN["setter_store"]
+    assert now["tracking"] == now["tracking_env"]
+    assert now["registry"] == now["tracking_env"]
+    assert now["registry_env"] == SEEN["registry_env"]
+
+
+def test_mlflow_store_restores_the_unset_state_exactly(tmp_path, monkeypatch):
+    # Reads the private variables on purpose: a rename in MLflow fails here, loudly.
+    from mlflow.tracking._model_registry import utils as registry_utils
+    from mlflow.tracking._tracking_service import utils as tracking_utils
+
+    from taxi_mlops.verify_model import mlflow_store
+
+    mlflow.set_tracking_uri(None)
+    mlflow.set_registry_uri(None)
+    for name in MLFLOW_ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
+    store = sqlite_uri(tmp_path / "inside.db")
+
+    def assert_unset():
+        assert tracking_utils._tracking_uri is None
+        assert registry_utils._registry_uri is None
+        assert not any(name in os.environ for name in MLFLOW_ENV_NAMES)
+
+    with mlflow_store(store):
+        assert mlflow.get_tracking_uri() == store
+        assert mlflow.get_registry_uri() == store
+    assert_unset()
+
+    with pytest.raises(RuntimeError), mlflow_store(store):
+        raise RuntimeError("fails inside the block")
+    assert_unset()
