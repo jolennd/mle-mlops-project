@@ -1,8 +1,16 @@
 # MLOps Project
 
-Use this repository as a **template** for your MLOps project. You will turn a notebook-based taxi trip-duration model into a reproducible MLOps workflow. You version training data with DVC, track runs with MLflow, automate training with GitHub Actions, serve predictions through an API, and monitor the system with Evidently, Prometheus, and Grafana.
+This project turns a notebook that predicts New York green taxi trip duration into a small, tested and monitored service. The model is a linear regression on pickup zone, drop-off zone and trip distance, trained on January 2024 trips. Around it, the repository adds:
 
-The training notebook is included so you can start from the model used in the monitoring lesson. Keep your project small and use pull requests in your own repository to track your work, even when working alone.
+- Training code with one repeatable command and a time-based split.
+- Data versioning with DVC, and run tracking and a model registry with MLflow.
+- A local prediction API (FastAPI) that only loads a model whose hash matches a pinned value.
+- GitHub Actions that run the tests on every push and can retrain the model on demand, with a quality gate.
+- Monitoring with Prometheus and Grafana, and an Evidently drift report that compares January with February 2024.
+
+**Scope.** The model replays completed trips, because the trip distance is measured during the trip. It is not a pickup-time estimator. Everything runs on one laptop, and every service listens on 127.0.0.1 only.
+
+The project began as a course template, and the starter notebook is credited below.
 
 ## Learning Objectives
 
