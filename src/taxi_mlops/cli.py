@@ -232,6 +232,63 @@ def check_gate(metrics_path: str, lock_path: str, fmt: str) -> None:
         raise SystemExit(1)
 
 
+@cli.command("drift-report")
+@click.option(
+    "--reference",
+    default=None,
+    help="Raw trip data file used as reference. Default: the first partition.",
+)
+@click.option(
+    "--current",
+    default=None,
+    help="Raw trip data file compared with the reference. Default: the second partition.",
+)
+@click.option(
+    "--output",
+    default=None,
+    show_default="config.DRIFT_REPORT_PATH",
+    help="HTML report file to write.",
+)
+@fmt_option
+def drift_report(
+    reference: str | None, current: str | None, output: str | None, fmt: str
+) -> None:
+    """Write an HTML data drift report of the inputs and the model's predictions."""
+    from taxi_mlops import drift
+
+    _emit(_call(drift.write_report, reference, current, output), fmt)
+
+
+@cli.command("drift-shift-demo")
+@click.option(
+    "--reference",
+    default=None,
+    help="Raw trip data file used as reference. Default: the first partition.",
+)
+@click.option(
+    "--current",
+    default=None,
+    help="Raw trip data file that gets the synthetic shift. Default: the second partition.",
+)
+@click.option(
+    "--output",
+    default=None,
+    show_default="config.DRIFT_SYNTHETIC_REPORT_PATH",
+    help="HTML report file to write.",
+)
+@fmt_option
+def drift_shift_demo(
+    reference: str | None, current: str | None, output: str | None, fmt: str
+) -> None:
+    """Write a drift report on an artificially shifted batch, to check drift is seen.
+
+    The shifted batch is synthetic. The result says nothing about real trips.
+    """
+    from taxi_mlops import drift
+
+    _emit(_call(drift.write_shifted_report, reference, current, output), fmt)
+
+
 @cli.command()
 @fmt_option
 def info(fmt: str) -> None:

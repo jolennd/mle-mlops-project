@@ -23,18 +23,51 @@ import os
 import re
 import sys
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
 import mlflow
 import yaml
+from mlflow.tracking._model_registry import utils as _registry_utils
+from mlflow.tracking._tracking_service import utils as _tracking_utils
 
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 LOCAL_SCHEMES = frozenset({"file", "sqlite"})
 SAFE_LOADER_MODULES = frozenset({"mlflow.sklearn"})
 SAFE_FORMATS = frozenset({"skops"})
 ALIAS_URI = re.compile(r"^models:/[A-Za-z0-9_.\-]+@[A-Za-z0-9_\-]+$")
+
+
+MLFLOW_ENV_NAMES = ("MLFLOW_TRACKING_URI", "MLFLOW_REGISTRY_URI")
+
+
+@contextmanager
+def mlflow_store(uri: str) -> Iterator[None]:
+    """Point MLflow's process-wide tracking and registry settings at one store.
+
+    MLflow resolves a models:/ alias from those settings, not from the arguments of
+    the call. They are put back exactly as they were, including the unset state and
+    the two environment variables MLflow writes, also when the block raises.
+
+    Not thread-safe: call it at startup or from the CLI only.
+    """
+    tracking, registry = _tracking_utils._tracking_uri, _registry_utils._registry_uri
+    env = {name: os.environ.get(name) for name in MLFLOW_ENV_NAMES}
+    try:
+        mlflow.set_tracking_uri(uri)
+        mlflow.set_registry_uri(uri)
+        yield
+    finally:
+        mlflow.set_tracking_uri(tracking)
+        mlflow.set_registry_uri(registry)
+        for name, value in env.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
 
 
 class ModelVerificationError(RuntimeError):
@@ -125,9 +158,10 @@ def download(model_uri: str, tracking_uri: str, allowed_hosts=LOOPBACK_HOSTS) ->
     check_alias_uri(model_uri)
     check_tracking_uri(tracking_uri, allowed_hosts)
     work_dir = tempfile.mkdtemp(prefix="verified-model-")
-    return mlflow.artifacts.download_artifacts(
-        artifact_uri=model_uri, dst_path=work_dir, tracking_uri=tracking_uri
-    )
+    with mlflow_store(tracking_uri):
+        return mlflow.artifacts.download_artifacts(
+            artifact_uri=model_uri, dst_path=work_dir, tracking_uri=tracking_uri
+        )
 
 
 def verify_then_load(
