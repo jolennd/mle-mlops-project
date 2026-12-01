@@ -197,3 +197,32 @@ def test_guards_reject_unsafe_settings():
         for s in volume_sources({"volumes": ["/var/run/" + SOCKET_NAME + ":/x:ro"]})
     )
     assert is_false("false") and is_false("False") and not is_false("true")
+
+
+def plugin_installer_disabled(service: dict) -> bool:
+    value = environment(service).get("GF_PLUGINS_PREINSTALL_DISABLED", "")
+    return str(value).strip().lower() == "true"
+
+
+def test_grafana_startup_plugin_installer_is_disabled(services):
+    # The helper reads both environment forms and both value types.
+    assert plugin_installer_disabled(
+        {"environment": {"GF_PLUGINS_PREINSTALL_DISABLED": "true"}}
+    )
+    assert plugin_installer_disabled(
+        {"environment": {"GF_PLUGINS_PREINSTALL_DISABLED": True}}
+    )
+    assert plugin_installer_disabled(
+        {"environment": ["GF_PLUGINS_PREINSTALL_DISABLED=true"]}
+    )
+    # It rejects a missing or enabled setting, so the check cannot pass vacuously.
+    assert not plugin_installer_disabled({"environment": {"GF_LOG_MODE": "console"}})
+    assert not plugin_installer_disabled({})
+    assert not plugin_installer_disabled(
+        {"environment": {"GF_PLUGINS_PREINSTALL_DISABLED": "false"}}
+    )
+    assert not plugin_installer_disabled(
+        {"environment": ["GF_PLUGINS_PREINSTALL_DISABLED=false"]}
+    )
+
+    assert plugin_installer_disabled(services["grafana"])

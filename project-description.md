@@ -8,8 +8,6 @@ Build a small but complete MLOps workflow around the model you trained during th
 
 The supplied model uses completed taxi trips for historical replay. `trip_distance` is the taximeter distance measured during the trip, not an estimate available at pickup. Keep that scope explicit when presenting your API and monitoring results.
 
-If you want a runnable baseline to compare your own work against, see the reference implementation in [solution/README.md](solution/README.md). It uses Iris to demonstrate the same operational steps with a small local dataset; your project should refactor the supplied taxi model.
-
 Your final project should show that you can move from experimentation to operations:
 
 - Training code is reusable outside a notebook.
@@ -55,7 +53,7 @@ Deliverables:
 
 Hints:
 
-- Initialize DVC at the repository root for your taxi pipeline. `solution/.dvc/` belongs to the separate Iris example.
+- Initialize DVC at the repository root for your taxi pipeline.
 - Keep the first DVC setup simple.
 - Track only the data needed to reproduce training.
 
@@ -63,7 +61,7 @@ Hints:
 
 **Objective:** Run the training pipeline automatically from CI.
 
-The supplied [reference workflow](.github/workflows/reference-solution.yaml) validates the Iris solution only. Create or adapt a workflow for your taxi pipeline; a successful reference run does not validate your own training code.
+Create a workflow for your taxi pipeline that runs your own training code.
 
 Suggested steps:
 
