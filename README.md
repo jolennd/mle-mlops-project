@@ -73,56 +73,20 @@ and Python 3.13.17 or a newer 3.13 patch release, as defined in
 Rebuild existing Docker images with `--pull --no-cache` after this update
 to refresh their system certificates and dependencies.
 
-> [!NOTE]
-> Throughout these steps, text in angle brackets like `<repo-name>` is a **placeholder**. Replace it, including the `< >` brackets, with your own value. For example, `cd <repo-name>` becomes `cd mle-mlops-project`.
-
-### 1. Use This Repository as a Template
-
-Click **Use this template** on GitHub.
-
-When creating the repository:
-
-- Set yourself as the **Owner**
-- Choose a repository name
-- Disable **Include all branches**
-- Click **Create repository**
-
-> [!IMPORTANT]
-> If you are working in pairs or groups, only **one person** should complete this step.
-
----
-
-### 2. Add Collaborators (Pairs/Groups Only)
-
-If working with teammates:
-
-1. Open the repository on GitHub
-2. Go to **Settings → Collaborators**
-3. Add your teammates as collaborators
-4. Share the repository link with your team
-
-Teammates should accept the invitation before continuing.
-
----
-
-### 3. Clone the Repository
-
-Copy the SSH URL from the **Code** button on GitHub, then run:
+### 1. Clone the Repository
 
 ```bash
-git clone <copied-ssh-url>
+git clone https://github.com/jolennd/mle-mlops-project.git
 ```
-
-The copied SSH URL will look like `git@github.com:<your-username>/<repo-name>.git`.
 
 ---
 
-### 4. Move into the Project Folder and Install Dependencies
+### 2. Move into the Project Folder and Install Dependencies
 
 This project uses Python 3.13. The command below installs all dependencies and creates a virtual environment in `.venv/`.
 
 ```bash
-cd <repo-name>
+cd mle-mlops-project
 uv sync
 ```
 
@@ -130,7 +94,7 @@ The notebook and the project code share this environment. Do not create another 
 
 ---
 
-### 5. Create the Environment File
+### 3. Create the Environment File
 
 Copy the template once:
 
@@ -145,7 +109,7 @@ Keep the default local tracking URI for the taxi notebook.
 
 ---
 
-### 6. Open the Repository in VS Code
+### 4. Open the Repository in VS Code
 
 > [!NOTE]
 > Make sure you open VS Code from the project root so it automatically detects the environment created by `uv sync`.
